@@ -4,7 +4,9 @@ import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.content.pm.PackageManager
 import android.speech.RecognizerIntent
+import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -43,9 +45,65 @@ class MainActivity : ComponentActivity() {
     val s = vm.state
     val context = LocalContext.current
     var tab by remember { mutableIntStateOf(0) }
+    var pendingCommand by remember { mutableStateOf<ContactCommand?>(null) }
+    var matches by remember { mutableStateOf<List<PhoneContact>>(emptyList()) }
+    var contactNotice by remember { mutableStateOf<String?>(null) }
+    var pendingCall by remember { mutableStateOf<PhoneContact?>(null) }
+    fun placeCall(contact: PhoneContact) {
+        try { context.startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:${contact.number}"))) }
+        catch (_: Exception) { contactNotice = "تماس ممکن نشد. شماره را بررسی کن." }
+    }
+    val callPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        pendingCall?.let { if (granted) placeCall(it) else contactNotice = "برای تماس، اجازهٔ تماس تلفنی را فعال کن." }
+        pendingCall = null
+    }
+    fun selectContact(contact: PhoneContact) {
+        when (val command = pendingCommand) {
+            null -> Unit
+            else -> when (command.action) {
+                ContactCommand.Action.FIND -> contactNotice = "${contact.name}: ${contact.number}"
+                ContactCommand.Action.CALL -> {
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) placeCall(contact)
+                    else { pendingCall = contact; callPermission.launch(Manifest.permission.CALL_PHONE) }
+                }
+                ContactCommand.Action.TEXT -> try {
+                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${Uri.encode(contact.number)}")).apply {
+                        putExtra("sms_body", command.message)
+                    })
+                } catch (_: Exception) { contactNotice = "برنامهٔ پیامک پیدا نشد." }
+            }
+        }
+        pendingCommand = null
+        matches = emptyList()
+    }
+    fun handleSpeech(text: String) {
+        vm.command(text)
+        val command = VoiceContacts.parse(text) ?: return
+        pendingCommand = command
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
+            matches = VoiceContacts.search(context, command.name)
+            if (matches.isEmpty()) contactNotice = "مخاطبی با نام «${command.name}» پیدا نشد."
+            else if (matches.size == 1) selectContact(matches.first())
+        }
+    }
+    val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val command = pendingCommand
+        if (granted && command != null) {
+            matches = VoiceContacts.search(context, command.name)
+            if (matches.isEmpty()) contactNotice = "مخاطبی با نام «${command.name}» پیدا نشد."
+            else if (matches.size == 1) selectContact(matches.first())
+        } else contactNotice = "برای پیدا کردن مخاطب، اجازهٔ دسترسی به مخاطبان را فعال کن."
+    }
     val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.files(it) }
     val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let(vm::command)
+        result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { spoken ->
+            val command = VoiceContacts.parse(spoken)
+            if (command != null && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                vm.command(spoken)
+                pendingCommand = command
+                contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+            } else handleSpeech(spoken)
+        }
     }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) speech.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -54,6 +112,19 @@ class MainActivity : ComponentActivity() {
         })
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        if (matches.size > 1 && pendingCommand != null) AlertDialog(
+            onDismissRequest = { matches = emptyList(); pendingCommand = null },
+            title = { Text("کدام مخاطب؟") },
+            text = { Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                matches.forEach { contact -> TextButton(onClick = { selectContact(contact) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("${contact.name} · ${contact.number}")
+                } }
+            } },
+            confirmButton = { TextButton(onClick = { matches = emptyList(); pendingCommand = null }) { Text("انصراف") } }
+        )
+        contactNotice?.let { notice -> AlertDialog(onDismissRequest = { contactNotice = null },
+            title = { Text("دستیار مخاطبان") }, text = { Text(notice) },
+            confirmButton = { TextButton(onClick = { contactNotice = null }) { Text("باشه") } }) }
         Scaffold(containerColor = Bg, bottomBar = { BottomBar(tab) { tab = it } }) { pad ->
             Box(Modifier.padding(pad).fillMaxSize()) {
             when (tab) {
@@ -66,6 +137,7 @@ class MainActivity : ComponentActivity() {
                 Card(colors = CardDefaults.cardColors(containerColor = Navy), shape = RoundedCornerShape(24.dp)) {
                     Column(Modifier.padding(18.dp)) {
                         Text("امروز چه کاری انجام بدهم؟", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("مثلاً بگو: «به علی زنگ بزن» یا «به سارا پیام بده بگو سلام»", color = Color.White, fontSize = 12.sp)
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(s.command, vm::command, modifier = Modifier.fillMaxWidth(), minLines = 3,
                             placeholder = { Text("مثلاً برای این ملک یک پست لوکس و ریلز ۳۰ ثانیه‌ای بساز") },
