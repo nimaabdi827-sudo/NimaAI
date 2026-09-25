@@ -59,4 +59,43 @@ class GeminiClient {
             throw IllegalStateException("اتصال اینترنت برقرار نیست یا زمان پاسخ به پایان رسید.", e)
         }
     }
+
+    suspend fun research(apiKey: String, model: String, question: String): String = withContext(Dispatchers.IO) {
+        val safeModel = model.takeIf { it.matches(Regex("[A-Za-z0-9._-]+")) }
+            ?: throw IllegalArgumentException("نام مدل معتبر نیست.")
+        val prompt = """
+            به فارسی و به‌صورت روشن به سؤال کاربر پاسخ بده. اگر پاسخ را نمی‌دانی، صریح بگو.
+            به جست‌وجوی زندهٔ وب دسترسی نداری؛ برای خبر، قیمت، قانون، آمار یا هر موضوعی
+            که ممکن است تغییر کرده باشد، ادعای به‌روز بودن یا منبع ساختگی نکن.
+            پرسش: ${question.take(2000)}
+        """.trimIndent()
+        val payload = JSONObject().put("contents", org.json.JSONArray().put(
+            JSONObject().put("parts", org.json.JSONArray().put(JSONObject().put("text", prompt)))))
+        val request = Request.Builder()
+            .url("https://generativelanguage.googleapis.com/v1beta/models/$safeModel:generateContent")
+            .header("x-goog-api-key", apiKey)
+            .post(payload.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+        try {
+            http.newCall(request).execute().use { response ->
+                val raw = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw IllegalStateException(when (response.code) {
+                    401, 403 -> "کلید Gemini معتبر نیست یا دسترسی ندارد."
+                    404 -> "مدل انتخاب‌شده در دسترس نیست."
+                    429 -> "سهمیهٔ Gemini پر شده است؛ بعداً دوباره تلاش کنید."
+                    in 500..599 -> "سرویس Gemini موقتاً در دسترس نیست."
+                    else -> "درخواست تحقیق انجام نشد (کد ${response.code})."
+                })
+                val parts = JSONObject(raw).optJSONArray("candidates")
+                    ?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+                val answer = (0 until (parts?.length() ?: 0)).joinToString("") {
+                    parts!!.optJSONObject(it)?.optString("text").orEmpty()
+                }.trim()
+                if (answer.isBlank()) throw IllegalStateException("پاسخی دریافت نشد؛ سؤال را تغییر دهید.")
+                answer
+            }
+        } catch (e: IOException) {
+            throw IllegalStateException("اتصال اینترنت برقرار نیست یا زمان پاسخ به پایان رسید.", e)
+        }
+    }
 }
