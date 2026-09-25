@@ -151,6 +151,11 @@ class MainActivity : ComponentActivity() {
                                 Icon(Icons.Rounded.AutoAwesome, null); Spacer(Modifier.width(6.dp)); Text("ساخت محتوا", color = Navy)
                             }
                         }
+                        OutlinedButton(onClick = { tab = 3 }, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Rounded.Search, null); Spacer(Modifier.width(8.dp)); Text("تحقیق با سؤال نوشتاری")
+                        }
+                        Text("فرمان صوتی در کادر نوشته می‌شود؛ برای تولید محتوا دکمهٔ ساخت محتوا را بزنید.",
+                            color = Color.White, fontSize = 12.sp)
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -171,6 +176,7 @@ class MainActivity : ComponentActivity() {
             }
             1 -> ToolsScreen()
             2 -> HistoryScreen(s.history) { vm.openProject(it); tab = 0 }
+            3 -> ResearchScreen(s.researchQuery, s.researchAnswer, s.researchBusy, vm::researchQuery, vm::research)
             else -> SettingsScreen(s.onlineMode, vm.currentModel(), vm::saveSettings, vm::clearKey)
             }
             s.message?.let { Snackbar(modifier = Modifier.padding(16.dp).align(Alignment.BottomCenter), action = { TextButton(onClick = vm::dismissMessage) { Text("باشه") } }) { Text(it) } }
@@ -266,11 +272,43 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@Composable private fun ResearchScreen(
+    query: String, answer: String, busy: Boolean, edit: (String) -> Unit, research: () -> Unit
+) {
+    val context = LocalContext.current
+    Column(Modifier.padding(18.dp).verticalScroll(rememberScrollState())) {
+        Text("تحقیق", color = Navy, fontWeight = FontWeight.Black, fontSize = 26.sp)
+        Text("سؤال را بنویس و دکمهٔ تحقیق را بزن؛ نیازی به فرمان صوتی نیست.",
+            color = Color.Gray, modifier = Modifier.padding(vertical = 12.dp))
+        OutlinedTextField(query, edit, Modifier.fillMaxWidth(), label = { Text("دربارهٔ چه موضوعی تحقیق کنم؟") }, minLines = 3)
+        Button(onClick = research, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            Icon(Icons.Rounded.Search, null); Text(if (busy) " در حال تحقیق..." else " تحقیق با Gemini")
+        }
+        OutlinedButton(
+            onClick = {
+                val url = "https://www.google.com/search?q=" + Uri.encode(query)
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            },
+            enabled = query.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        ) { Text("جست‌وجوی زنده در وب") }
+        Text("پاسخ Gemini جست‌وجوی زنده ندارد. برای خبر، قیمت و قوانین روز از دکمهٔ جست‌وجوی وب استفاده کن.",
+            color = Color.Gray, modifier = Modifier.padding(top = 12.dp))
+        if (answer.isNotBlank()) {
+            Text("نتیجهٔ تحقیق", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp))
+            Card(Modifier.fillMaxWidth().padding(top = 8.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Text(answer, Modifier.padding(16.dp), lineHeight = 25.sp)
+            }
+        }
+    }
+}
+
 @Composable private fun BottomBar(selected: Int, choose: (Int) -> Unit) {
     NavigationBar(containerColor = Color.White) {
         NavigationBarItem(selected == 0, { choose(0) }, { Icon(Icons.Rounded.Home, null) }, label = { Text("خانه") })
         NavigationBarItem(selected == 1, { choose(1) }, { Icon(Icons.Rounded.AutoAwesome, null) }, label = { Text("ابزارها") })
         NavigationBarItem(selected == 2, { choose(2) }, { Icon(Icons.Rounded.History, null) }, label = { Text("سوابق") })
-        NavigationBarItem(selected == 3, { choose(3) }, { Icon(Icons.Rounded.Settings, null) }, label = { Text("تنظیمات") })
+        NavigationBarItem(selected == 3, { choose(3) }, { Icon(Icons.Rounded.Search, null) }, label = { Text("تحقیق") })
+        NavigationBarItem(selected == 4, { choose(4) }, { Icon(Icons.Rounded.Settings, null) }, label = { Text("تنظیمات") })
     }
 }
