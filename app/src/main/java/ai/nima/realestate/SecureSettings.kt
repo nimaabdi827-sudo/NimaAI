@@ -15,15 +15,16 @@ class SecureSettings(context: Context) {
         EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
     )
+    init { prefs.edit().remove("openai_api_key").remove("openai_model").apply() }
 
     var apiKey: String
-        get() = prefs.getString("openai_api_key", "") ?: ""
-        set(value) { prefs.edit().putString("openai_api_key", value.trim()).apply() }
+        get() = prefs.getString("gemini_api_key", "") ?: ""
+        set(value) { prefs.edit().putString("gemini_api_key", value.trim()).apply() }
 
     var model: String
-        get() = prefs.getString("openai_model", "gpt-5") ?: "gpt-5"
-        set(value) { prefs.edit().putString("openai_model", value.trim()).apply() }
+        get() = prefs.getString("gemini_model", "gemini-3.5-flash-lite") ?: "gemini-3.5-flash-lite"
+        set(value) { prefs.edit().putString("gemini_model", value.trim()).apply() }
 
     fun hasApiKey() = apiKey.isNotBlank()
-    fun clearKey() { prefs.edit().remove("openai_api_key").apply() }
+    fun clearKey() { prefs.edit().remove("gemini_api_key").apply() }
 }
