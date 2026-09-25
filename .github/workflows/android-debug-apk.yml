@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [ main ]
   push:
-    branches: [ main, voice-contacts, gemini-v0.3.0 ]
+    branches: [ main, voice-contacts, gemini-v0.3.0, installable-gemini-v0.3.1 ]
 
 jobs:
   build:
@@ -32,7 +32,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: NimaAI-v0.3.0-debug
+          name: NimaAI-v0.3.1-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
