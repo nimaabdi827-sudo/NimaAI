@@ -25,6 +25,9 @@ data class Draft(
 
 data class UiState(
     val command: String = "",
+    val researchQuery: String = "",
+    val researchAnswer: String = "",
+    val researchBusy: Boolean = false,
     val brief: PropertyBrief = PropertyBrief(),
     val selectedFiles: List<Uri> = emptyList(),
     val drafts: List<Draft> = emptyList(),

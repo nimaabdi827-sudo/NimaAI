@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <application
         android:allowBackup="true"
-        android:label="Nima AI"
+        android:label="Nima AI جدید"
         android:theme="@style/Theme.NimaAI"
         android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">

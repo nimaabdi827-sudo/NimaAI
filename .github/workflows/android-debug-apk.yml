@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [ main ]
   push:
-    branches: [ main, voice-contacts, gemini-v0.3.0 ]
+    branches: [ main, stable-signing-v0.4.0 ]
 
 jobs:
   build:
@@ -26,13 +26,24 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
+      - name: Restore persistent signing key
+        env:
+          NIMA_SIGNING_KEYSTORE_B64: ${{ secrets.NIMA_SIGNING_KEYSTORE_B64 }}
+          NIMA_SIGNING_PASSWORD: ${{ secrets.NIMA_SIGNING_PASSWORD }}
+        run: |
+          test -n "$NIMA_SIGNING_KEYSTORE_B64" && test -n "$NIMA_SIGNING_PASSWORD"
+          printf '%s' "$NIMA_SIGNING_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/nima-signing.p12"
+          echo "NIMA_SIGNING_KEYSTORE=$RUNNER_TEMP/nima-signing.p12" >> "$GITHUB_ENV"
+
       - name: Build debug APK
+        env:
+          NIMA_SIGNING_PASSWORD: ${{ secrets.NIMA_SIGNING_PASSWORD }}
         run: gradle --no-daemon :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: NimaAI-v0.3.0-debug
+          name: NimaAI-v0.4.0-stable
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
