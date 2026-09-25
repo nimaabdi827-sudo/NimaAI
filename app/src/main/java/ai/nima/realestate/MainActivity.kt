@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.LayoutDirection
@@ -256,8 +257,8 @@ class MainActivity : ComponentActivity() {
     Column(Modifier.padding(18.dp).verticalScroll(rememberScrollState())) {
         Text("تنظیمات هوش مصنوعی", color = Navy, fontWeight = FontWeight.Black, fontSize = 26.sp)
         AssistChip(onClick = {}, label = { Text(if (online) "آنلاین" else "آفلاین") }, leadingIcon = { Icon(if (online) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff, null) })
-        Text("اشتراک ChatGPT با اعتبار API یکی نیست. برای اتصال مستقیم باید کلید API جداگانه داشته باشید.", color = Color.Gray, modifier = Modifier.padding(vertical = 12.dp))
-        OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), label = { Text("OpenAI API Key") }, singleLine = true)
+        Text("کلید Gemini را از Google AI Studio بگیرید و فقط همین‌جا وارد کنید. سهمیهٔ رایگان به پروژهٔ شما بستگی دارد.", color = Color.Gray, modifier = Modifier.padding(vertical = 12.dp))
+        OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), label = { Text("Gemini API Key") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
         OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("مدل") }, singleLine = true)
         Button(onClick = { save(key, model); key = "" }, Modifier.fillMaxWidth().padding(top = 12.dp)) { Icon(Icons.Rounded.Lock, null); Text(" ذخیره امن روی گوشی") }
         if (online) OutlinedButton(onClick = clear, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("پاک‌کردن کلید و بازگشت به حالت آفلاین") }

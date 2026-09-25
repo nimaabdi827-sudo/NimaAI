@@ -13,7 +13,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val engine = ContentEngine()
     private val settings = SecureSettings(app)
     private val projects = ProjectStore(app)
-    private val online = OpenAIClient()
+    private val online = GeminiClient()
     var state by mutableStateOf(UiState(history = projects.load(), onlineMode = settings.hasApiKey()))
         private set
 
@@ -29,7 +29,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching { online.createDrafts(settings.apiKey, settings.model, state.command, state.brief) }
                 .onSuccess { commitDrafts(it, "خروجی هوشمند آماده شد؛ قبل از ارسال بررسی کنید") }
-                .onFailure { commitDrafts(engine.generate(state.command, state.brief), "اتصال آنلاین ناموفق بود؛ خروجی آفلاین ساخته شد: ${it.message}") }
+                .onFailure { commitDrafts(engine.generate(state.command, state.brief), "خروجی آفلاین ساخته شد: ${if (it is IllegalStateException || it is IllegalArgumentException) it.message else "پاسخ Gemini قابل پردازش نبود؛ دوباره تلاش کنید."}") }
         }
     }
     private fun commitDrafts(drafts: List<Draft>, message: String) {
@@ -44,8 +44,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun openProject(project: SavedProject) { state = state.copy(drafts = project.drafts, brief = state.brief.copy(district = project.district), message = "پروژه باز شد") }
     fun saveSettings(key: String, model: String) {
-        settings.apiKey = key
-        settings.model = model.ifBlank { "gpt-5" }
+        if (key.isNotBlank()) settings.apiKey = key
+        settings.model = model.ifBlank { "gemini-3.5-flash-lite" }
         state = state.copy(onlineMode = settings.hasApiKey(), message = if (settings.hasApiKey()) "اتصال آنلاین فعال شد" else "حالت آفلاین فعال است")
     }
     fun clearKey() { settings.clearKey(); state = state.copy(onlineMode = false, message = "کلید پاک شد؛ حالت آفلاین فعال است") }
