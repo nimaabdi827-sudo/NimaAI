@@ -18,6 +18,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     fun command(value: String) { state = state.copy(command = value) }
+    fun researchQuery(value: String) { state = state.copy(researchQuery = value) }
+    fun research() {
+        val query = state.researchQuery.trim()
+        if (query.isBlank()) { state = state.copy(message = "سؤال تحقیق را بنویسید."); return }
+        if (!settings.hasApiKey()) { state = state.copy(message = "برای تحقیق، کلید Gemini را در تنظیمات وارد کنید."); return }
+        if (state.researchBusy) return
+        state = state.copy(researchBusy = true, researchAnswer = "")
+        viewModelScope.launch {
+            runCatching { online.research(settings.apiKey, settings.model, query) }
+                .onSuccess { state = state.copy(researchAnswer = it, researchBusy = false) }
+                .onFailure {
+                    state = state.copy(researchBusy = false, message =
+                        if (it is IllegalStateException || it is IllegalArgumentException) it.message
+                        else "پاسخ تحقیق قابل پردازش نبود؛ دوباره تلاش کنید.")
+                }
+        }
+    }
     fun brief(value: PropertyBrief) { state = state.copy(brief = value) }
     fun files(values: List<Uri>) { state = state.copy(selectedFiles = values, message = "${values.size} فایل انتخاب شد") }
     fun generate() {
