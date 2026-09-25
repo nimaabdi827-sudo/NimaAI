@@ -9,11 +9,25 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "ai.nima.realestate.gemini"
+        applicationId = "ai.nima.realestate.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.3.2"
+        versionCode = 7
+        versionName = "0.4.0"
+    }
+
+    signingConfigs {
+        create("persistent") {
+            storeFile = file(System.getenv("NIMA_SIGNING_KEYSTORE") ?: "missing-signing-key")
+            storePassword = System.getenv("NIMA_SIGNING_PASSWORD")
+            keyAlias = "nima"
+            keyPassword = System.getenv("NIMA_SIGNING_PASSWORD")
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("persistent")
+        }
     }
 
     buildFeatures { compose = true; buildConfig = true }
