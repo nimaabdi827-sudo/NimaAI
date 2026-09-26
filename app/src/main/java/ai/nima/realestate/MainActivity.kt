@@ -31,14 +31,14 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-private val Navy = Color(0xFF15213A)
-private val Gold = Color(0xFFD8A84E)
-private val Bg = Color(0xFFF7F8FC)
+private val Navy = Color(0xFF17201C)
+private val Gold = Color(0xFFC8AD79)
+private val Bg = Color(0xFF101713)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Gold, background = Bg)) { NimaApp() } }
+        setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Gold, secondary = Gold, background = Bg, surface = Color(0xFF242B26), onSurface = Color.White)) { NimaApp() } }
     }
 }
 
@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
     }
     fun handleSpeech(text: String) {
         vm.command(text)
-        val command = VoiceContacts.parse(text) ?: return
+        val command = VoiceContacts.parse(text) ?: run { vm.executeCommand(); return }
         pendingCommand = command
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
             matches = VoiceContacts.search(context, command.name)
@@ -132,29 +132,35 @@ class MainActivity : ComponentActivity() {
             0 -> {
             Column(Modifier.padding(horizontal = 18.dp).verticalScroll(rememberScrollState())) {
                 Spacer(Modifier.height(18.dp))
-                Text("Nima AI", color = Navy, fontWeight = FontWeight.Black, fontSize = 30.sp)
-                Text("دستیار هوشمند املاک", color = Color.Gray)
+                Text("Nima AI", color = Gold, fontWeight = FontWeight.Black, fontSize = 30.sp)
+                Text("دستیار فایلینگ و مدیریت زمین", color = Gold)
                 Spacer(Modifier.height(18.dp))
                 Card(colors = CardDefaults.cardColors(containerColor = Navy), shape = RoundedCornerShape(24.dp)) {
                     Column(Modifier.padding(18.dp)) {
                         Text("امروز چه کاری انجام بدهم؟", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("مثلاً بگو: «به علی زنگ بزن» یا «به سارا پیام بده بگو سلام»", color = Color.White, fontSize = 12.sp)
+                        Text("مثلاً: «تعداد فایل‌ها» یا «زمین لاهیجان را پیدا کن»", color = Color.White, fontSize = 12.sp)
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(s.command, vm::command, modifier = Modifier.fillMaxWidth(), minLines = 3,
-                            placeholder = { Text("مثلاً برای این ملک یک پست لوکس و ریلز ۳۰ ثانیه‌ای بساز") },
-                            colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White))
+                            placeholder = { Text("فرمانت را بنویس یا با میکروفون بگو") },
+                            colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White, focusedTextColor = Navy, unfocusedTextColor = Navy, focusedPlaceholderColor = Color.DarkGray, unfocusedPlaceholderColor = Color.DarkGray))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { micPermission.launch(Manifest.permission.RECORD_AUDIO) }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
                                 Icon(Icons.Rounded.Mic, null); Spacer(Modifier.width(6.dp)); Text("صوتی", color = Navy)
                             }
-                            Button(onClick = vm::generate, enabled = !s.busy, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
-                                Icon(Icons.Rounded.AutoAwesome, null); Spacer(Modifier.width(6.dp)); Text("ساخت محتوا", color = Navy)
+                            Button(onClick = {
+                                val contact = VoiceContacts.parse(s.command)
+                                if (contact != null && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                                    pendingCommand = contact; contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+                                } else handleSpeech(s.command)
+                            }, enabled = !s.busy, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
+                                Icon(Icons.Rounded.ArrowForward, null); Spacer(Modifier.width(6.dp)); Text("اجرای فرمان", color = Navy)
                             }
                         }
                     }
                 }
+                if (s.commandResult.isNotBlank()) { Spacer(Modifier.height(12.dp)); Card { Text(s.commandResult, Modifier.padding(16.dp)) } }
                 Spacer(Modifier.height(16.dp))
-                Text("مشخصات ملک", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                Text("ساخت محتوای آگهی", fontWeight = FontWeight.Bold, fontSize = 19.sp)
                 BriefForm(s.brief, vm::brief)
                 OutlinedButton(onClick = { files.launch(arrayOf("image/*", "video/*")) }, Modifier.fillMaxWidth()) {
                     Icon(Icons.Rounded.AddPhotoAlternate, null); Spacer(Modifier.width(8.dp)); Text("انتخاب عکس و ویدئو (${s.selectedFiles.size})")
@@ -169,8 +175,9 @@ class MainActivity : ComponentActivity() {
                 Spacer(Modifier.height(24.dp))
             }
             }
-            1 -> ToolsScreen()
-            2 -> HistoryScreen(s.history) { vm.openProject(it); tab = 0 }
+            1 -> FilingScreen(vm)
+            2 -> ClientsScreen(vm)
+            3 -> FollowUpsScreen(vm)
             else -> SettingsScreen(s.onlineMode, vm.currentModel(), vm::saveSettings, vm::clearKey)
             }
             s.message?.let { Snackbar(modifier = Modifier.padding(16.dp).align(Alignment.BottomCenter), action = { TextButton(onClick = vm::dismissMessage) { Text("باشه") } }) { Text(it) } }
@@ -257,7 +264,7 @@ class MainActivity : ComponentActivity() {
     Column(Modifier.padding(18.dp).verticalScroll(rememberScrollState())) {
         Text("تنظیمات هوش مصنوعی", color = Navy, fontWeight = FontWeight.Black, fontSize = 26.sp)
         AssistChip(onClick = {}, label = { Text(if (online) "آنلاین" else "آفلاین") }, leadingIcon = { Icon(if (online) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff, null) })
-        Text("کلید Gemini را از Google AI Studio بگیرید و فقط همین‌جا وارد کنید. سهمیهٔ رایگان به پروژهٔ شما بستگی دارد.", color = Color.Gray, modifier = Modifier.padding(vertical = 12.dp))
+        Text("برای محتوای هوشمند، کلید Gemini را در تنظیمات وارد کنید. فرمان‌های فایلینگ بدون کلید کار می‌کنند.", color = Color.Gray, modifier = Modifier.padding(vertical = 12.dp))
         OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), label = { Text("Gemini API Key") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
         OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("مدل") }, singleLine = true)
         Button(onClick = { save(key, model); key = "" }, Modifier.fillMaxWidth().padding(top = 12.dp)) { Icon(Icons.Rounded.Lock, null); Text(" ذخیره امن روی گوشی") }
@@ -267,10 +274,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun BottomBar(selected: Int, choose: (Int) -> Unit) {
-    NavigationBar(containerColor = Color.White) {
+    NavigationBar(containerColor = Navy) {
         NavigationBarItem(selected == 0, { choose(0) }, { Icon(Icons.Rounded.Home, null) }, label = { Text("خانه") })
-        NavigationBarItem(selected == 1, { choose(1) }, { Icon(Icons.Rounded.AutoAwesome, null) }, label = { Text("ابزارها") })
-        NavigationBarItem(selected == 2, { choose(2) }, { Icon(Icons.Rounded.History, null) }, label = { Text("سوابق") })
-        NavigationBarItem(selected == 3, { choose(3) }, { Icon(Icons.Rounded.Settings, null) }, label = { Text("تنظیمات") })
+        NavigationBarItem(selected == 1, { choose(1) }, { Icon(Icons.Rounded.Landscape, null) }, label = { Text("زمین‌ها") })
+        NavigationBarItem(selected == 2, { choose(2) }, { Icon(Icons.Rounded.People, null) }, label = { Text("مشتریان") })
+        NavigationBarItem(selected == 3, { choose(3) }, { Icon(Icons.Rounded.Event, null) }, label = { Text("پیگیری") })
+        NavigationBarItem(selected == 4, { choose(4) }, { Icon(Icons.Rounded.Settings, null) }, label = { Text("تنظیمات") })
     }
 }
