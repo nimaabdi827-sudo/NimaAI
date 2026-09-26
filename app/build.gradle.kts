@@ -12,8 +12,8 @@ android {
         applicationId = "ai.nima.realestate"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.3.0"
+        versionCode = 5
+        versionName = "0.5.0"
     }
 
     buildFeatures { compose = true; buildConfig = true }
@@ -41,3 +41,4 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
+
