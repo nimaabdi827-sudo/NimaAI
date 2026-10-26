@@ -21,6 +21,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun brief(value: PropertyBrief) { state = state.copy(brief = value) }
     fun files(values: List<Uri>) { state = state.copy(selectedFiles = values, message = "${values.size} فایل انتخاب شد") }
     fun generate() {
+        if (state.busy || state.command.isBlank()) return
         state = state.copy(busy = true)
         if (!settings.hasApiKey()) {
             commitDrafts(engine.generate(state.command, state.brief), "خروجی آفلاین آماده شد؛ قبل از ارسال بررسی کنید")

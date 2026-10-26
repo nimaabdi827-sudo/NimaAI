@@ -16,7 +16,7 @@ data class PropertyBrief(
 )
 
 data class Draft(
-    val id: Long = System.currentTimeMillis(),
+    val id: Long = java.util.UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE,
     val type: ContentType,
     val title: String,
     val body: String,

@@ -7,7 +7,7 @@ class ContentEngine {
         val area = b.area.ifBlank { "—" }
         val rooms = b.rooms.ifBlank { "—" }
         val price = b.price.ifBlank { "برای اطلاع تماس بگیرید" }
-        val points = b.highlights.ifBlank { "نور عالی، نقشه کاربردی و دسترسی مناسب" }
+        val points = b.highlights.ifBlank { "ویژگی‌های ملک هنوز وارد نشده‌اند" }
         val listing = "ملک ویژه در $place\nمتراژ: $area متر | خواب: $rooms\n$points\nقیمت: $price\nبرای دریافت جزئیات و هماهنگی بازدید پیام دهید."
         val post = "فرصتی برای یک انتخاب مطمئن در $place ✨\n\n$points\n▪️ $area متر\n▪️ $rooms خواب\n▪️ $price\n\nبرای فایل کامل و بازدید، دایرکت بدهید.\n#املاک #خرید_خانه #$place"
         val story = "اسلاید ۱: فایل تازه در $place\nاسلاید ۲: $area متر | $rooms خواب\nاسلاید ۳: $points\nاسلاید ۴: برای قیمت و بازدید، پیام بدهید"

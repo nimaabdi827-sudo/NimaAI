@@ -1,41 +1,29 @@
-# Nima AI — دستیار هوشمند املاک
+# NIMA AI · Portrait preview 0.6.0
 
-نسخه 0.3 یک MVP اندروید فارسی و بدون CRM است.
+Android personal workspace using Nima's approved humanoid portrait, bundled locally.
+Application ID: `ai.nima.personal.preview`; installs alongside earlier Nima AI builds.
+The source namespace remains `ai.nima.realestate`.
 
-## قابلیت‌های فعال
+## Included
+- Approved portrait, charcoal and champagne palette, English branding/navigation, Persian input/output.
+- Shared execution path for typed and spoken content commands.
+- Persian contact lookup, dialer and SMS composer, requested only when needed.
+- Local property content templates; optional existing Gemini settings.
+- Review and individual approval before sharing, including explicitly selected media.
+- Project history on the device. CRM is excluded.
 
-- فرمان متنی و تشخیص گفتار فارسی
-- انتخاب چند عکس/ویدئو با Storage Access Framework (بدون دسترسی گسترده به حافظه)
-- فرم مشخصات ملک
-- ساخت آفلاین متن آگهی، کپشن پست، سناریوی استوری، ریلز و پرامپت Google Flow
-- تأیید اجباری پیش از اشتراک‌گذاری در واتساپ، اینستاگرام، تلگرام و برنامه‌های دیگر
-- پشتیبانی راست‌به‌چپ
-- اتصال اختیاری به Gemini Developer API با مدل پیش‌فرض gemini-3.5-flash-lite
-- نگهداری رمزگذاری‌شده کلید روی گوشی
-- ذخیره حداکثر ۳۰ پروژه اخیر و بازکردن دوباره خروجی‌ها
-- میان‌بر Google Flow، Gemini و Canva
+The portrait is a static interface asset, not a talking avatar.
+The external Flow/Gemini/Canva entries are shortcuts; direct image/video generation is not implemented.
+A configured API key does not prove a live connection; real Gemini output requires a valid key and a model available to that account.
 
-## اجرا
+## Validation
+GitHub Actions compiles the APK, runs the offline template/unique-ID unit test,
+then runs Android 15 emulator tests for portrait rendering, Persian typing,
+generation, per-draft approval and history, and captures internal review screenshots.
+No API key, paid model call, real call, SMS or external share is used in these tests.
 
-1. پوشه را در Android Studio باز کنید.
-2. JDK 17 و Android SDK 35 را انتخاب کنید.
-3. Gradle Sync را اجرا کنید.
-4. گوشی را با USB debugging وصل و Run را بزنید، یا از Build > Build APK(s) خروجی بگیرید.
-
-راهنمای کامل ساخت محلی و خودکار در `BUILD_APK.md` قرار دارد. گردش‌کار آماده GitHub Actions نیز همراه پروژه است و بدون نیاز به Gradle Wrapper، APK آزمایشی تولید می‌کند.
-
-## معماری و امنیت
-
-این نسخه هیچ کلید API را داخل کد قرار نمی‌دهد و هیچ پیام یا فایلی را خودکار ارسال/حذف نمی‌کند. کلید واردشده توسط کاربر با Android Keystore/EncryptedSharedPreferences نگهداری می‌شود و دسترسی به فایل‌ها فقط با انتخاب مستقیم کاربر است. با این حال اتصال مستقیم از APK برای انتشار عمومی توصیه نمی‌شود، چون روی دستگاه آلوده امکان استخراج اعتبار وجود دارد. برای نسخه عمومی باید از یک تابع serverless و محدودیت مصرف استفاده کرد.
-
-کلید Gemini API را داخل تنظیمات برنامه وارد کنید؛ سهمیهٔ رایگان بسته به پروژه و مدل محدود است. اگر کلید تنظیم نشده باشد یا اتصال شکست بخورد، اپ خودکار از موتور آفلاین استفاده می‌کند.
-
-## گام‌های بعد
-
-- واسط serverless برای حذف کلید API از گوشی در نسخه عمومی
-- Share Sheet اختصاصی‌تر برای ارسال هم‌زمان متن و تصاویر به ابزارها
-- ذخیره پروژه‌های ملک و تاریخچه خروجی‌ها روی دستگاه
-- تولید واقعی تصویر و صف کارهای ویدئویی
-- اعلان‌ها و پاسخ پیشنهادی به پیام‌ها با تأیید کاربر
-
-CRM عمداً در این پروژه وجود ندارد.
+## Signing
+Preview signing has an explicit cached keystore path. This is test signing only.
+The CI cache is not durable key custody; before any production distribution,
+establish an independently backed-up release key in a secret store.
+Never promise upgrades after a lost/evicted preview key. No old installed app needs to be removed for this separate preview package.
