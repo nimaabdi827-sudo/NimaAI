@@ -20,6 +20,15 @@ class NimaSmokeTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1")).use { it.readBytes() }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            // A cold API-35 emulator may leave a Quickstep ANR over the tested app.
+            // Stop only that emulator launcher; never suppress NIMA's own errors.
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("am force-stop com.android.launcher3")).use { it.readBytes() }
+            var focused = false
+            repeat(20) {
+                scenario.onActivity { focused = it.hasWindowFocus() }
+                if (!focused) Thread.sleep(100)
+            }
+            assertTrue("NIMA's window must have focus before testing input", focused)
             scenario.onActivity { activity ->
                 val root = activity.window.decorView
                 assertNotNull(root.findViewWithTag<ImageView>("nima_avatar").drawable)
