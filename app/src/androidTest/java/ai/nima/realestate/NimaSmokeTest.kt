@@ -52,6 +52,17 @@ class NimaSmokeTest {
         assertEquals("یادداشت آزمون", LocalActions(context).notes().getJSONObject(0).getString("text"))
         try { actions.schedule("گذشته", OffsetDateTime.now().minusDays(1).toString()); fail("Past reminder must fail") } catch (_: IllegalArgumentException) { }
         assertEquals(0, actions.reminders().length())
+        if (android.os.Build.VERSION.SDK_INT >= 33) InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("pm grant ai.nima.realestate android.permission.POST_NOTIFICATIONS").close()
+        val future = actions.schedule("یادآوری آزمون", OffsetDateTime.now().plusMinutes(10).toString())
+        assertTrue(future.getBoolean("scheduled"))
+        val row = actions.reminders().getJSONObject(0)
+        val id = row.getInt("id")
+        ReminderReceiver().onReceive(context, android.content.Intent(context, ReminderReceiver::class.java).putExtra("id", id))
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        assertTrue(manager.activeNotifications.any { it.id == id })
+        assertEquals(0, actions.reminders().length())
+        manager.cancel(id)
+        context.getSystemService(android.app.AlarmManager::class.java).cancel(LocalActions.pending(context, row))
         context.getSharedPreferences("nima_actions", 0).edit().clear().commit()
     }
 }

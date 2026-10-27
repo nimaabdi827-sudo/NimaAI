@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val gold = Color.rgb(228, 183, 102)
     private val blue = Color.rgb(111, 211, 242)
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) startListening() else stopVoice("اجازهٔ میکروفن داده نشد؛ می‌توانی تایپ کنی.")
+        if (granted) { continuous = true; mic.text = "توقف گفتگو"; startListening() } else stopVoice("اجازهٔ میکروفن داده نشد؛ می‌توانی تایپ کنی.")
     }
     private val photo = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) lifecycleScope.launch {
@@ -299,6 +299,11 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     override fun onError(error: Int) {
         if (!continuous || !listening) return
         listening = false
+        if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+            status.text = "گوش می‌دهم؛ هر وقت آماده‌ای صحبت کن."
+            handler.postDelayed({ startListening() }, 1000)
+            return
+        }
         stopVoice(when (error) {
             SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "صدایی تشخیص ندادم؛ برای ادامه دوباره شروع گفتگو را بزن."
             SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "اجازهٔ میکروفن لازم است."
