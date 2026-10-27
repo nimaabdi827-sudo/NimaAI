@@ -1,41 +1,11 @@
-# Nima AI — دستیار هوشمند املاک
+# NIMA 0.7.0 — Native Android voice assistant
 
-نسخه 0.3 یک MVP اندروید فارسی و بدون CRM است.
+NIMA opens a native character screen with the approved generated robot artwork. The property form and bottom navigation are removed.
 
-## قابلیت‌های فعال
+Tap Settings to enter your own Gemini API key and an available model name. The key is encrypted on the device. No key is included in source or APK. Send a typed message, or tap Start conversation: Persian speech recognition sends your turn to Gemini, Persian Android text-to-speech reads the answer, then listening resumes. Stop conversation or leaving the app stops the microphone and speech. Microphone/network/TTS failures remain visible; the app does not substitute canned AI answers.
 
-- فرمان متنی و تشخیص گفتار فارسی
-- انتخاب چند عکس/ویدئو با Storage Access Framework (بدون دسترسی گسترده به حافظه)
-- فرم مشخصات ملک
-- ساخت آفلاین متن آگهی، کپشن پست، سناریوی استوری، ریلز و پرامپت Google Flow
-- تأیید اجباری پیش از اشتراک‌گذاری در واتساپ، اینستاگرام، تلگرام و برنامه‌های دیگر
-- پشتیبانی راست‌به‌چپ
-- اتصال اختیاری به Gemini Developer API با مدل پیش‌فرض gemini-3.5-flash-lite
-- نگهداری رمزگذاری‌شده کلید روی گوشی
-- ذخیره حداکثر ۳۰ پروژه اخیر و بازکردن دوباره خروجی‌ها
-- میان‌بر Google Flow، Gemini و Canva
+You can select one JPEG, PNG or WebP image up to 8 MiB and send a question about it. Selected images and recent conversation text go to Gemini only when sent. The last 40 text turns are stored in app-private storage; images are not persisted. Clear conversation is in Settings. Android backup is disabled.
 
-## اجرا
+Requirements: Android 8+, internet, a valid Gemini key/model, Android speech recognition service and a Persian TTS voice. Actual voice and model access require testing on the user's phone. The portrait is static with a pulsing visual during speech; lip sync, blinking, real-time avatar animation, live web research, cross-app automation, reminders and image/video generation are not implemented. This is a test build, not the complete agent demonstrated in the reference clip.
 
-1. پوشه را در Android Studio باز کنید.
-2. JDK 17 و Android SDK 35 را انتخاب کنید.
-3. Gradle Sync را اجرا کنید.
-4. گوشی را با USB debugging وصل و Run را بزنید، یا از Build > Build APK(s) خروجی بگیرید.
-
-راهنمای کامل ساخت محلی و خودکار در `BUILD_APK.md` قرار دارد. گردش‌کار آماده GitHub Actions نیز همراه پروژه است و بدون نیاز به Gradle Wrapper، APK آزمایشی تولید می‌کند.
-
-## معماری و امنیت
-
-این نسخه هیچ کلید API را داخل کد قرار نمی‌دهد و هیچ پیام یا فایلی را خودکار ارسال/حذف نمی‌کند. کلید واردشده توسط کاربر با Android Keystore/EncryptedSharedPreferences نگهداری می‌شود و دسترسی به فایل‌ها فقط با انتخاب مستقیم کاربر است. با این حال اتصال مستقیم از APK برای انتشار عمومی توصیه نمی‌شود، چون روی دستگاه آلوده امکان استخراج اعتبار وجود دارد. برای نسخه عمومی باید از یک تابع serverless و محدودیت مصرف استفاده کرد.
-
-کلید Gemini API را داخل تنظیمات برنامه وارد کنید؛ سهمیهٔ رایگان بسته به پروژه و مدل محدود است. اگر کلید تنظیم نشده باشد یا اتصال شکست بخورد، اپ خودکار از موتور آفلاین استفاده می‌کند.
-
-## گام‌های بعد
-
-- واسط serverless برای حذف کلید API از گوشی در نسخه عمومی
-- Share Sheet اختصاصی‌تر برای ارسال هم‌زمان متن و تصاویر به ابزارها
-- ذخیره پروژه‌های ملک و تاریخچه خروجی‌ها روی دستگاه
-- تولید واقعی تصویر و صف کارهای ویدئویی
-- اعلان‌ها و پاسخ پیشنهادی به پیام‌ها با تأیید کاربر
-
-CRM عمداً در این پروژه وجود ندارد.
+Build: Gradle 8.10.2, Java 17, Android SDK 35; `gradle --no-daemon :app:assembleDebug`. GitHub Actions publishes a debug APK on the nima-voice-0.7.0 branch. Debug signing may differ from previously distributed APKs; do not uninstall an existing app without backing up needed data.

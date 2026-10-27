@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         val text = raw.trim()
         if (busy || text.isBlank()) return
         if (!settings.hasApiKey()) { stopVoice("ابتدا کلید Gemini را در ⚙ وارد کن."); openSettings(); return }
-        recognizer?.cancel(); listening = false
+        listening = false; recognizer?.cancel()
         speechGeneration++; tts?.stop(); endAnimation()
         busy = true; send.isEnabled = false; input.setText(""); status.text = "دارم فکر می‌کنم…"
         val image = pendingImage
@@ -204,8 +204,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     override fun onBufferReceived(buffer: ByteArray?) {}
     override fun onEndOfSpeech() { status.text = "در حال تشخیص گفتار…" }
     override fun onError(error: Int) {
+        if (!continuous || !listening) return
         listening = false
-        if (!continuous) return
         stopVoice(when (error) {
             SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "صدایی تشخیص ندادم؛ برای ادامه دوباره شروع گفتگو را بزن."
             SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "اجازهٔ میکروفن لازم است."
