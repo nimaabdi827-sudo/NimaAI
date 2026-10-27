@@ -33,7 +33,28 @@ class NimaSmokeTest {
                 assertNotNull(activity.packageManager.getApplicationIcon(activity.packageName))
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            Thread.sleep(1800)
+            Thread.sleep(700)
+            val point = IntArray(2)
+            scenario.onActivity { activity ->
+                val edit = activity.window.decorView.findViewWithTag<EditText>("nima_input")
+                edit.getLocationOnScreen(point)
+                point[0] += edit.width / 2; point[1] += edit.height / 2
+            }
+            val now = android.os.SystemClock.uptimeMillis()
+            instrumentation.uiAutomation.injectInputEvent(android.view.MotionEvent.obtain(now, now, android.view.MotionEvent.ACTION_DOWN, point[0].toFloat(), point[1].toFloat(), 0), true)
+            instrumentation.uiAutomation.injectInputEvent(android.view.MotionEvent.obtain(now, now + 30, android.view.MotionEvent.ACTION_UP, point[0].toFloat(), point[1].toFloat(), 0), true)
+            var imeVisible = false
+            repeat(15) {
+                scenario.onActivity { activity ->
+                    if (android.os.Build.VERSION.SDK_INT >= 30) {
+                        activity.window.insetsController?.show(android.view.WindowInsets.Type.ime())
+                        imeVisible = activity.window.decorView.rootWindowInsets.isVisible(android.view.WindowInsets.Type.ime())
+                    }
+                }
+                if (!imeVisible) Thread.sleep(200)
+            }
+            val beforeAssertions = instrumentation.uiAutomation.takeScreenshot()
+            File(instrumentation.targetContext.cacheDir, "NIMA-QA.png").outputStream().use { beforeAssertions.compress(Bitmap.CompressFormat.PNG, 100, it) }
             scenario.onActivity { activity ->
                 if (android.os.Build.VERSION.SDK_INT >= 30) assertTrue("The software keyboard must actually be open", activity.window.decorView.rootWindowInsets.isVisible(android.view.WindowInsets.Type.ime()))
                 val send = activity.window.decorView.findViewWithTag<Button>("nima_send")

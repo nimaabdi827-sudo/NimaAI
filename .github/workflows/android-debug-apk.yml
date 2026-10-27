@@ -70,11 +70,14 @@ jobs:
           script: |
             adb install -r debug/app-debug.apk
             adb install -r androidTest/debug/app-debug-androidTest.apk
+            adb shell ime list -s
+            adb shell settings get secure default_input_method
             adb shell am instrument -w ai.nima.realestate.test/androidx.test.runner.AndroidJUnitRunner > device-result.txt
             cat device-result.txt
-            python3 -c "import pathlib,re; s=pathlib.Path('device-result.txt').read_text(); assert re.search(r'OK \(2 tests\)',s),s"
             adb exec-out run-as ai.nima.realestate cat cache/NIMA-QA.png > NIMA-QA.png
             adb logcat -d -s AndroidRuntime:E > runtime-errors.txt
+            adb shell dumpsys input_method > ime-state.txt
+            python3 -c "import pathlib,re; s=pathlib.Path('device-result.txt').read_text(); assert re.search(r'OK \(2 tests\)',s),s"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -83,3 +86,4 @@ jobs:
             NIMA-QA.png
             device-result.txt
             runtime-errors.txt
+            ime-state.txt
