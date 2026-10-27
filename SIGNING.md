@@ -1,0 +1,5 @@
+# Stable NIMA signing
+
+Canonical package: ai.nima.realestate. User-facing APKs must be signed locally with the existing permanent key in the user's NimaAI-signing-kit.zip, Library file libfile_1d3d9a61dc80819193ae6c139d6d8a04. Certificate SHA256: a9740b1ff5bb10557e82bfbfd063d273a69ab4b4a2da45f3eaed5ae5b9bc7f91. Keep the keystore and password private; never commit them or put them in CI artifacts. The pipeline exports only the public Android signing tool; download the compiled APK and re-sign locally, then verify its signature before delivery.
+
+GitHub's debug APK is for CI/device checks and has an ephemeral signature. Do not deliver it directly as an update. The 0.6.0 preview used a separate package ai.nima.personal.preview. The previously delivered 0.7.0 used ai.nima.realestate but a different ephemeral debug certificate (5b3b40b1ed4737d03dc45311080bcfe2880b45bccf6b96a2dbdf3eaff307e8bf); it cannot be replaced in place by the permanent key without that old private key. Do not instruct deletion of user data merely to resolve a signature mismatch. Future canonical releases must retain the permanent certificate and increase versionCode.

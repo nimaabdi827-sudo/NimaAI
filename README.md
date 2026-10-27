@@ -1,41 +1,19 @@
-# Nima AI — دستیار هوشمند املاک
+# NIMA Android
 
-نسخه 0.3 یک MVP اندروید فارسی و بدون CRM است.
+A single native Android app (package ai.nima.realestate). The launcher and main screen use NIMA's own logo, and the approved generated robot stands against a blue/gold neural-light background without windows.
 
-## قابلیت‌های فعال
+Capabilities implemented:
+- Persian typed and spoken conversation, with recent conversation context.
+- Online Persian speech with Gemini TTS (default gemini-3.8-flash-tts, Charon). A local Persian TTS voice is a fallback when present. Modern TTS uses the Interactions API, with store:false; legacy 2.5 TTS models use generateContent.
+- User-selected images or PDFs up to 8 MiB, sent only with the user's request.
+- Google Search grounding for explicit research requests, with source links and provider search suggestions.
+- Save/read local notes, and schedule/read local notification reminders with approximate timing. Reminder alarms are restored after reboot or app replacement.
+- Open Android's share chooser for an explicitly requested text; the app does not send the text itself.
 
-- فرمان متنی و تشخیص گفتار فارسی
-- انتخاب چند عکس/ویدئو با Storage Access Framework (بدون دسترسی گسترده به حافظه)
-- فرم مشخصات ملک
-- ساخت آفلاین متن آگهی، کپشن پست، سناریوی استوری، ریلز و پرامپت Google Flow
-- تأیید اجباری پیش از اشتراک‌گذاری در واتساپ، اینستاگرام، تلگرام و برنامه‌های دیگر
-- پشتیبانی راست‌به‌چپ
-- اتصال اختیاری به Gemini Developer API با مدل پیش‌فرض gemini-3.5-flash-lite
-- نگهداری رمزگذاری‌شده کلید روی گوشی
-- ذخیره حداکثر ۳۰ پروژه اخیر و بازکردن دوباره خروجی‌ها
-- میان‌بر Google Flow، Gemini و Canva
+The user supplies their own Gemini key once in Settings, where it is encrypted. Settings can list accessible conversation models and test both chat and Persian audio. No API key is bundled. Model access, quota, provider region and real speech quality cannot be verified without a working user account. No paid plan or billing is enabled by this project.
 
-## اجرا
+Privacy: text and selected files go to Gemini for the requested task. The last 40 text turns, notes and reminders remain in app-private storage; selected file bytes are not persisted, temporary audio is deleted after playback, Android backup is disabled. Stop/backgrounding halts recognition and playback. The microphone runs only during the explicit conversation session. Notes, reminders and sharing require matching intent in the current user command before the tool executor can act.
 
-1. پوشه را در Android Studio باز کنید.
-2. JDK 17 و Android SDK 35 را انتخاب کنید.
-3. Gradle Sync را اجرا کنید.
-4. گوشی را با USB debugging وصل و Run را بزنید، یا از Build > Build APK(s) خروجی بگیرید.
+The character artwork is a static portrait with a neural-light animation during speech. Facial lip sync, arbitrary cross-app control and generated image/video files are not implemented. Do not advertise this as a complete universal agent or as matching all behavior of the reference video.
 
-راهنمای کامل ساخت محلی و خودکار در `BUILD_APK.md` قرار دارد. گردش‌کار آماده GitHub Actions نیز همراه پروژه است و بدون نیاز به Gradle Wrapper، APK آزمایشی تولید می‌کند.
-
-## معماری و امنیت
-
-این نسخه هیچ کلید API را داخل کد قرار نمی‌دهد و هیچ پیام یا فایلی را خودکار ارسال/حذف نمی‌کند. کلید واردشده توسط کاربر با Android Keystore/EncryptedSharedPreferences نگهداری می‌شود و دسترسی به فایل‌ها فقط با انتخاب مستقیم کاربر است. با این حال اتصال مستقیم از APK برای انتشار عمومی توصیه نمی‌شود، چون روی دستگاه آلوده امکان استخراج اعتبار وجود دارد. برای نسخه عمومی باید از یک تابع serverless و محدودیت مصرف استفاده کرد.
-
-کلید Gemini API را داخل تنظیمات برنامه وارد کنید؛ سهمیهٔ رایگان بسته به پروژه و مدل محدود است. اگر کلید تنظیم نشده باشد یا اتصال شکست بخورد، اپ خودکار از موتور آفلاین استفاده می‌کند.
-
-## گام‌های بعد
-
-- واسط serverless برای حذف کلید API از گوشی در نسخه عمومی
-- Share Sheet اختصاصی‌تر برای ارسال هم‌زمان متن و تصاویر به ابزارها
-- ذخیره پروژه‌های ملک و تاریخچه خروجی‌ها روی دستگاه
-- تولید واقعی تصویر و صف کارهای ویدئویی
-- اعلان‌ها و پاسخ پیشنهادی به پیام‌ها با تأیید کاربر
-
-CRM عمداً در این پروژه وجود ندارد.
+Validation is owned by .github/workflows/android-debug-apk.yml: API contract/error tests, Android APK compilation, and API 35 device smoke tests for native startup, logo/avatar, keyboard visibility, recreation, notes persistence and rejecting past reminder times. These checks use mock network fixtures and do not prove live Gemini access or microphone/voice quality on the user's phone.
