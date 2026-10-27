@@ -17,6 +17,8 @@ import java.time.OffsetDateTime
 @RunWith(AndroidJUnit4::class)
 class NimaSmokeTest {
     @Test fun launchesNativeScreenWithOwnLogoAndUsableKeyboard() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1")).use { it.readBytes() }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val root = activity.window.decorView
@@ -27,12 +29,13 @@ class NimaSmokeTest {
                 assertEquals("درخواست من", root.findViewWithTag<EditText>("nima_input").text.toString())
                 val edit = root.findViewWithTag<EditText>("nima_input")
                 edit.requestFocus()
-                activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(edit, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                edit.postDelayed({ activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(edit, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) }, 300)
                 assertNotNull(activity.packageManager.getApplicationIcon(activity.packageName))
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            Thread.sleep(1000)
+            Thread.sleep(1800)
             scenario.onActivity { activity ->
+                if (android.os.Build.VERSION.SDK_INT >= 30) assertTrue("The software keyboard must actually be open", activity.window.decorView.rootWindowInsets.isVisible(android.view.WindowInsets.Type.ime()))
                 val send = activity.window.decorView.findViewWithTag<Button>("nima_send")
                 val bounds = android.graphics.Rect()
                 assertTrue("Send must remain visible with the keyboard open", send.getGlobalVisibleRect(bounds))
@@ -52,13 +55,14 @@ class NimaSmokeTest {
         assertEquals("یادداشت آزمون", LocalActions(context).notes().getJSONObject(0).getString("text"))
         try { actions.schedule("گذشته", OffsetDateTime.now().minusDays(1).toString()); fail("Past reminder must fail") } catch (_: IllegalArgumentException) { }
         assertEquals(0, actions.reminders().length())
-        if (android.os.Build.VERSION.SDK_INT >= 33) InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("pm grant ai.nima.realestate android.permission.POST_NOTIFICATIONS").close()
+        if (android.os.Build.VERSION.SDK_INT >= 33) android.os.ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("pm grant ai.nima.realestate android.permission.POST_NOTIFICATIONS")).use { it.readBytes() }
         val future = actions.schedule("یادآوری آزمون", OffsetDateTime.now().plusMinutes(10).toString())
         assertTrue(future.getBoolean("scheduled"))
         val row = actions.reminders().getJSONObject(0)
         val id = row.getInt("id")
         ReminderReceiver().onReceive(context, android.content.Intent(context, ReminderReceiver::class.java).putExtra("id", id))
         val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        repeat(10) { if (manager.activeNotifications.none { it.id == id }) Thread.sleep(100) }
         assertTrue(manager.activeNotifications.any { it.id == id })
         assertEquals(0, actions.reminders().length())
         manager.cancel(id)
