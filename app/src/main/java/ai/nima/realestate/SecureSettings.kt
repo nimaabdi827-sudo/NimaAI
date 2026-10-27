@@ -25,6 +25,11 @@ class SecureSettings(context: Context) {
         get() = prefs.getString("gemini_model", "gemini-3.5-flash-lite") ?: "gemini-3.5-flash-lite"
         set(value) { prefs.edit().putString("gemini_model", value.trim()).apply() }
 
+    var speechModel: String
+        get() = prefs.getString("gemini_speech_model", "gemini-3.8-flash-tts") ?: "gemini-3.8-flash-tts"
+        set(value) { prefs.edit().putString("gemini_speech_model", value.trim()).apply() }
+
     fun hasApiKey() = apiKey.isNotBlank()
     fun clearKey() { prefs.edit().remove("gemini_api_key").apply() }
 }
+
